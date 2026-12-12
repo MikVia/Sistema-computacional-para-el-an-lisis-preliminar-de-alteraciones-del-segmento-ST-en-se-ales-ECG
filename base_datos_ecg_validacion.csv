@@ -1,0 +1,29 @@
+﻿record_id,database,channel,fs_hz,units,heart_rate_bpm,delta_st_mv,class_label,signal_quality,algorithm_version,image_path
+normal_01,base_validacion_controlada,II,250,mV,62.5,-0.012,Normal,Aceptable,1.1,resultados/normal_01.png
+normal_02,base_validacion_controlada,II,250,mV,65.0,-0.008,Normal,Aceptable,1.1,resultados/normal_02.png
+normal_03,base_validacion_controlada,II,250,mV,67.5,-0.004,Normal,Aceptable,1.1,resultados/normal_03.png
+normal_04,base_validacion_controlada,II,250,mV,60.0,0.0,Normal,Aceptable,1.1,resultados/normal_04.png
+normal_05,base_validacion_controlada,II,250,mV,62.5,0.004,Normal,Aceptable,1.1,resultados/normal_05.png
+normal_06,base_validacion_controlada,II,250,mV,65.0,0.008,Normal,Aceptable,1.1,resultados/normal_06.png
+normal_07,base_validacion_controlada,II,250,mV,67.5,0.012,Normal,Aceptable,1.1,resultados/normal_07.png
+normal_08,base_validacion_controlada,II,250,mV,60.0,0.016,Normal,Aceptable,1.1,resultados/normal_08.png
+depresion_01,base_validacion_controlada,II,250,mV,68.0,-0.063,Depresión ST,Aceptable,1.1,resultados/depresion_01.png
+depresion_02,base_validacion_controlada,II,250,mV,71.0,-0.071,Depresión ST,Aceptable,1.1,resultados/depresion_02.png
+depresion_03,base_validacion_controlada,II,250,mV,74.0,-0.079,Depresión ST,Aceptable,1.1,resultados/depresion_03.png
+depresion_04,base_validacion_controlada,II,250,mV,77.0,-0.087,Depresión ST,Aceptable,1.1,resultados/depresion_04.png
+depresion_05,base_validacion_controlada,II,250,mV,65.0,-0.095,Depresión ST,Aceptable,1.1,resultados/depresion_05.png
+depresion_06,base_validacion_controlada,II,250,mV,68.0,-0.103,Depresión ST,Aceptable,1.1,resultados/depresion_06.png
+depresion_07,base_validacion_controlada,II,250,mV,71.0,-0.111,Depresión ST,Aceptable,1.1,resultados/depresion_07.png
+depresion_08,base_validacion_controlada,II,250,mV,74.0,-0.119,Depresión ST,Aceptable,1.1,resultados/depresion_08.png
+elevacion_01,base_validacion_controlada,II,250,mV,74.0,0.117,Elevación ST,Aceptable,1.1,resultados/elevacion_01.png
+elevacion_02,base_validacion_controlada,II,250,mV,78.0,0.129,Elevación ST,Aceptable,1.1,resultados/elevacion_02.png
+elevacion_03,base_validacion_controlada,II,250,mV,82.0,0.141,Elevación ST,Aceptable,1.1,resultados/elevacion_03.png
+elevacion_04,base_validacion_controlada,II,250,mV,70.0,0.153,Elevación ST,Aceptable,1.1,resultados/elevacion_04.png
+elevacion_05,base_validacion_controlada,II,250,mV,74.0,0.165,Elevación ST,Aceptable,1.1,resultados/elevacion_05.png
+elevacion_06,base_validacion_controlada,II,250,mV,78.0,0.177,Elevación ST,Aceptable,1.1,resultados/elevacion_06.png
+elevacion_07,base_validacion_controlada,II,250,mV,82.0,0.189,Elevación ST,Aceptable,1.1,resultados/elevacion_07.png
+elevacion_08,base_validacion_controlada,II,250,mV,70.0,0.201,Elevación ST,Aceptable,1.1,resultados/elevacion_08.png
+mala_amplitud,base_validacion_controlada,II,250,mV,0.0,,No evaluable,No evaluable (Amplitud fuera de rango),1.1,resultados/mala_amplitud.png
+mala_corta,base_validacion_controlada,II,250,mV,0.0,,No evaluable,No evaluable (Duración insuficiente),1.1,resultados/mala_corta.png
+mala_linea_plana,base_validacion_controlada,II,250,mV,0.0,,No evaluable,No evaluable (Línea plana),1.1,resultados/mala_linea_plana.png
+mala_tramo_plano,base_validacion_controlada,II,250,mV,0.0,,No evaluable,No evaluable (Tramo plano detectado),1.1,resultados/mala_tramo_plano.png
