@@ -1,0 +1,31 @@
+CÓDIGO DE SALIDA: 0
+
+SALIDA:
+EJECUTANDO PRUEBAS DEL SISTEMA ECG
+========================================================================
+Prueba 1: Simulación ECG... SUPERADA (3.127 s)
+Prueba 2: Detección de picos R... SUPERADA (0.778 s)
+Prueba 3: Medición del segmento ST... SUPERADA (1.001 s)
+Prueba 4: Pipeline completo WFDB... SUPERADA (0.871 s)
+Prueba 5: Control de calidad... SUPERADA (0.249 s)
+Prueba 6: Validación controlada... SUPERADA (0.669 s)
+========================================================================
+Pruebas superadas: 6/6
+HTML: /mnt/data/Proyecto_ECG_Completo/resultados/reporte_pruebas_ecg.html
+JSON: /mnt/data/Proyecto_ECG_Completo/resultados/resultado_prueba_07_resumen.json
+CSV: /mnt/data/Proyecto_ECG_Completo/resultados/resultado_prueba_07_resumen.csv
+LOG: /mnt/data/Proyecto_ECG_Completo/resultados/resultado_prueba_07_log.txt
+Gráfica: /mnt/data/Proyecto_ECG_Completo/resultados/resultado_prueba_07_tiempos.png
+
+
+ERRORES:
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.yTcnQsZYiA/artifact_tool_v2-2.8.4/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.yTcnQsZYiA/artifact_tool_v2-2.8.4/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.yTcnQsZYiA/artifact_tool_v2-2.8.4/artifact_tool/spreadsheet_warmup.py", line 720, in _warm_feature_flows
+  File "/tmp/tmp.yTcnQsZYiA/artifact_tool_v2-2.8.4/artifact_tool/spreadsheet_warmup.py", line 704, in _warm_collaboration_flows
+  File "/tmp/tmp.yTcnQsZYiA/artifact_tool_v2-2.8.4/artifact_tool/generated/interface/models.py", line 30820, in hydrate_crdt_from_proto
+  File "/tmp/tmp.yTcnQsZYiA/artifact_tool_v2-2.8.4/artifact_tool/rpc/remote.py", line 749, in __call__
+  File "/tmp/tmp.yTcnQsZYiA/artifact_tool_v2-2.8.4/artifact_tool/rpc/client.py", line 150, in call
+artifact_tool.rpc.client.RemoteError: hydrateCrdtFromProto requires an empty collaborative document.
