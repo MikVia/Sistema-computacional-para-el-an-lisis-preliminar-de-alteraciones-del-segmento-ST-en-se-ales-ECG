@@ -1,0 +1,3 @@
+wfdb_normal 2 500 10000
+wfdb_normal.dat 16 655340.0(0)/mV 16 0 0 0 0 RESP
+wfdb_normal.dat 16 54265.96476357548(-21397)/mV 16 0 -21188 19397 0 II
