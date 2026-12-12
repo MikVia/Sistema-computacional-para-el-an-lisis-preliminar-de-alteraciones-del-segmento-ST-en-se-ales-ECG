@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SystemECG.ipn - Plataforma de Análisis ECG</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            ipnBlue: '#1E3A8A',
+            ipnBlueHover: '#172554',
+            ipnOrange: '#F97316',
+            ipnOrangeHover: '#EA580C',
+            ipnGreen: '#15803D',
+            ipnSurface: '#F8FAFC',
+            ipnBorder: '#E2E8F0',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+    }
+    .modal-shadow {
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+    }
+    /* Animación suave entre vistas */
+    .view-transition {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[#F8FAFC] text-slate-900 antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- BARRA SUPERIOR GLOBAL (Visible en Portada, Dashboard y Visor ECG)     -->
+  <!-- ===================================================================== -->
+  <header id="top-navbar" class="bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Logotipo SystemECG.ipn -->
+      <button onclick="navigateTo(state.currentUser ? 'dashboard' : 'landing')" class="flex items-center gap-2.5 focus:outline-none group text-left">
+        <!-- Icono microchip / pulso ECG verde -->
+        <svg class="w-7 h-7 text-[#15803D] transition-transform group-hover:scale-105" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="6" width="16" height="16" rx="3" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M10 3V6M14 3V6M18 3V6M10 22V25M14 22V25M18 22V25M3 10H6M3 14H6M3 18H6M22 10H25M22 14H25M22 18H25" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M9 14.5H11.2L12.6 11L14.8 17.5L16.3 13.5H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="text-xl font-extrabold tracking-tight">
+          <span class="text-[#1E3A8A]">SystemECG</span><span class="text-[#15803D]">.ipn</span>
+        </span>
+      </button>
+
+      <!-- Controles derechos dinámicos según sesión -->
+      <div id="navbar-right" class="flex items-center gap-4">
+        <!-- Se llena dinámicamente con JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- NOTIFICACIÓN FLOTANTE (Reemplaza alert() / confirm())                 -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR PRINCIPAL DE VISTAS                                        -->
+  <!-- ===================================================================== -->
+  <main class="flex-grow flex flex-col">
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VISTA 1: PORTADA / INICIO (Landing Page - Captura 1)                -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-landing" class="view-transition flex-grow flex items-center py-10 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        
+        <!-- Columna Izquierda: Hero Institucional -->
+        <div class="lg:col-span-6 text-center lg:text-center flex flex-col items-center">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-[#1E3A8A] text-xs font-semibold mb-5">
+            <span>IPN · ESIME Zacatenco</span>
+            <span class="text-blue-300">|</span>
+            <span>Procesamiento Digital de Señales</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl font-extrabold text-[#1E3A8A] leading-tight tracking-tight mb-5">
+            Plataforma de Análisis ECG
+          </h1>
+
+          <p class="text-base sm:text-lg text-slate-600 max-w-lg leading-relaxed mb-8">
+            Bienvenido al sistema académico para la detección preliminar y análisis del segmento ST en señales electrocardiográficas.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center gap-4 w-full">
+            <button onclick="navigateTo('login')" class="px-7 py-3 rounded-lg bg-[#1E3A8A] hover:bg-[#172554] text-white font-semibold text-sm sm:text-base transition shadow-sm cursor-pointer">
+              Iniciar Sesión
+            </button>
+            <button onclick="navigateTo('register')" class="px-7 py-3 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white font-semibold text-sm sm:text-base transition shadow-sm cursor-pointer">
+              Registrar Médico
+            </button>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Panel de Control: Problemática -->
+        <div class="lg:col-span-6">
+          <div class="bg-white rounded-xl border border-[#E2E8F0] p-7 sm:p-9 card-shadow">
+            <h2 class="text-2xl font-bold text-[#1E3A8A] pb-4 border-b border-[#E2E8F0]">
+              Panel de Control: Problemática
+            </h2>
+
+            <p class="mt-5 text-slate-700 text-sm sm:text-base leading-relaxed">
+              Las enfermedades cardiovasculares siguen siendo una causa principal de muerte a nivel mundial. La <strong class="font-bold text-slate-900">isquemia</strong> puede presentarse sin síntomas evidentes o con señales electrocardiográficas muy sutiles. Las desviaciones del segmento ST pueden estar en el rango de <strong class="font-bold text-[#1E3A8A]">0.05 a 0.10 mV</strong> y ser sumamente difíciles de identificar visualmente en papel o pantallas estándar.
+            </p>
+
+            <!-- Caja destacada naranja suave -->
+            <div class="mt-6 bg-[#FFF7ED] border-l-4 border-[#F97316] rounded-r-lg p-4 sm:p-5">
+              <p class="text-sm sm:text-[15px] text-slate-800 leading-relaxed">
+                <strong class="font-bold text-[#F97316]">Problema central:</strong> falta una herramienta académica, accesible y reproducible para medir y visualizar la desviación del segmento ST de manera preliminar.
+              </p>
+            </div>
+
+            <!-- Metadatos técnicos del prototipo -->
+            <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span>Pipeline: WFDB · Filtrado · Picos R · Ventana R+80 ms</span>
+              <span class="font-medium text-slate-600">Derivación única (II / MLII)</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VISTA 2: ACCESO AL SISTEMA (Login - Captura 2)                      -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-login" class="hidden view-transition flex-grow flex items-center justify-center py-10 px-4">
+      <div class="bg-white rounded-xl border border-[#E2E8F0] p-8 sm:p-10 w-full max-w-md card-shadow">
+        <div class="text-center mb-7">
+          <h2 class="text-3xl font-extrabold text-[#1E3A8A]">Acceso al Sistema</h2>
+          <p class="text-xs text-slate-500 mt-1.5">Ingrese sus credenciales académicas o médicas</p>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+          <div>
+            <label for="login-email" class="block text-sm font-semibold text-slate-800 mb-1.5">
+              Correo Electrónico
+            </label>
+            <input
+              type="email"
+              id="login-email"
+              required
+              placeholder="dr@ejemplo.com"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A] focus:border-[#1E3A8A] text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-sm font-semibold text-slate-800 mb-1.5">
+              Contraseña
+            </label>
+            <input
+              type="password"
+              id="login-password"
+              required
+              placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A] focus:border-[#1E3A8A] text-sm"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3 rounded-lg bg-[#1E3A8A] hover:bg-[#172554] text-white font-bold text-base transition shadow-sm cursor-pointer"
+          >
+            Entrar
+          </button>
+        </form>
+
+        <!-- Acceso rápido de demostración -->
+        <div class="mt-4">
+          <button
+            type="button"
+            onclick="loginDemo()"
+            class="w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition cursor-pointer"
+          >
+            Acceso Rápido Demo (Dr. Ricardo López)
+          </button>
+        </div>
+
+        <div class="mt-6 text-center text-sm text-slate-600">
+          ¿Nuevo médico?
+          <button type="button" onclick="navigateTo('register')" class="font-bold text-[#F97316] hover:underline ml-1 cursor-pointer">
+            Regístrate aquí
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VISTA 3: REGISTRO DE MÉDICO (Captura 3)                             -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-register" class="hidden view-transition flex-grow flex items-center justify-center py-10 px-4">
+      <div class="bg-white rounded-xl border border-[#E2E8F0] p-8 sm:p-10 w-full max-w-md card-shadow">
+        <div class="text-center mb-7">
+          <h2 class="text-3xl font-extrabold text-[#1E3A8A]">Registro de Médico</h2>
+          <p class="text-xs text-slate-500 mt-1.5">Alta de investigador o especialista en SystemECG.ipn</p>
+        </div>
+
+        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4">
+          <div>
+            <label for="reg-name" class="block text-sm font-semibold text-slate-800 mb-1.5">
+              Nombre Completo
+            </label>
+            <input
+              type="text"
+              id="reg-name"
+              required
+              placeholder="Ej. Dra. Elena Martínez"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="reg-license" class="block text-sm font-semibold text-slate-800 mb-1.5">
+              Cédula Profesional
+            </label>
+            <input
+              type="text"
+              id="reg-license"
+              required
+              placeholder="Ej. 12345678"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="reg-email" class="block text-sm font-semibold text-slate-800 mb-1.5">
+              Correo Electrónico
+            </label>
+            <input
+              type="email"
+              id="reg-email"
+              required
+              placeholder="medico@ipn.mx"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="reg-password" class="block text-sm font-semibold text-slate-800 mb-1.5">
+              Contraseña
+            </label>
+            <input
+              type="password"
+              id="reg-password"
+              required
+              placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] text-sm"
+            />
+          </div>
+
+          <div class="pt-2">
+            <button
+              type="submit"
+              class="w-full py-3 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white font-bold text-base transition shadow-sm cursor-pointer"
+            >
+              Crear Cuenta
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-6 text-center text-sm text-slate-600">
+          ¿Ya tienes una cuenta?
+          <button type="button" onclick="navigateTo('login')" class="font-bold text-[#1E3A8A] hover:underline ml-1 cursor-pointer">
+            Inicia Sesión
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VISTA 4: PANEL DE PACIENTES REGISTRADOS (Dashboard - Captura 4)     -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-dashboard" class="hidden view-transition flex-grow py-8 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-6xl mx-auto">
+
+        <!-- Encabezado y botón + Nuevo Registro -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-[#1E3A8A]">Pacientes Registrados</h2>
+            <p class="text-sm text-slate-600 mt-1">Seleccione un paciente para analizar su electrocardiograma.</p>
+          </div>
+
+          <button
+            onclick="openNewRecordModal()"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white font-bold text-sm transition shadow-sm cursor-pointer self-start sm:self-auto"
+          >
+            <span>+ Nuevo Registro</span>
+          </button>
+        </div>
+
+        <!-- Barra compacta de estadísticas y filtros rápidos -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
+          <button onclick="setFilter('ALL')" id="stat-card-ALL" class="stat-filter-btn bg-white border-2 border-[#1E3A8A] rounded-xl p-3.5 text-left card-shadow transition cursor-pointer">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Registros</div>
+            <div class="mt-1 flex items-baseline justify-between">
+              <span id="stat-total" class="text-2xl font-extrabold text-[#1E3A8A]">4</span>
+              <span class="text-xs text-slate-400">100%</span>
+            </div>
+          </button>
+
+          <button onclick="setFilter('Normal')" id="stat-card-Normal" class="stat-filter-btn bg-white border border-[#E2E8F0] hover:border-green-400 rounded-xl p-3.5 text-left card-shadow transition cursor-pointer">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Normal</div>
+            <div class="mt-1 flex items-baseline justify-between">
+              <span id="stat-normal" class="text-2xl font-extrabold text-[#15803D]">2</span>
+              <span class="text-[11px] font-medium text-[#15803D] bg-green-50 px-2 py-0.5 rounded-full border border-green-200">-0.05 a +0.10 mV</span>
+            </div>
+          </button>
+
+          <button onclick="setFilter('Depresión ST')" id="stat-card-Depresión ST" class="stat-filter-btn bg-white border border-[#E2E8F0] hover:border-orange-400 rounded-xl p-3.5 text-left card-shadow transition cursor-pointer">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Depresión ST</div>
+            <div class="mt-1 flex items-baseline justify-between">
+              <span id="stat-depresion" class="text-2xl font-extrabold text-[#F97316]">1</span>
+              <span class="text-[11px] font-medium text-[#F97316] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">≤ -0.05 mV</span>
+            </div>
+          </button>
+
+          <button onclick="setFilter('Elevación ST')" id="stat-card-Elevación ST" class="stat-filter-btn bg-white border border-[#E2E8F0] hover:border-orange-400 rounded-xl p-3.5 text-left card-shadow transition cursor-pointer">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Elevación ST</div>
+            <div class="mt-1 flex items-baseline justify-between">
+              <span id="stat-elevacion" class="text-2xl font-extrabold text-[#EA580C]">1</span>
+              <span class="text-[11px] font-medium text-[#EA580C] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">≥ +0.10 mV</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Buscador por nombre o ID de registro -->
+        <div class="mb-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="relative flex-grow max-w-md">
+            <input
+              type="text"
+              id="search-patient"
+              oninput="renderPatientsTable()"
+              placeholder="Buscar por nombre del paciente o ID (ej. HR00135)..."
+              class="w-full pl-9 pr-4 py-2 bg-white border border-[#E2E8F0] rounded-lg text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+          <div id="active-filter-label" class="text-xs text-slate-500">
+            Mostrando todos los registros
+          </div>
+        </div>
+
+        <!-- Tabla de Pacientes (Estilo idéntico a Captura 4) -->
+        <div class="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden card-shadow">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#E2E8F0] bg-[#F8FAFC]">
+                  <th class="py-3.5 px-6 text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">Nombre del Paciente</th>
+                  <th class="py-3.5 px-6 text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">Edad</th>
+                  <th class="py-3.5 px-6 text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">Fecha de Registro</th>
+                  <th class="py-3.5 px-6 text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">Estado ST</th>
+                  <th class="py-3.5 px-6 text-xs font-bold text-[#1E3A8A] uppercase tracking-wider text-right sm:text-left">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="patients-tbody" class="divide-y divide-[#E2E8F0] text-sm">
+                <!-- Filas generadas por JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VISTA 5: VISOR Y ANÁLISIS DEL ELECTROCARDIOGRAMA (Captura 5)        -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-ecg" class="hidden view-transition flex-grow py-6 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+
+        <!-- Barra de navegación del visor -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <button
+            onclick="navigateTo('dashboard')"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-50 text-[#1E3A8A] font-semibold text-sm transition card-shadow cursor-pointer"
+          >
+            <span>← Volver a Pacientes</span>
+          </button>
+
+          <div class="flex items-center gap-2">
+            <span id="viewer-patient-badge" class="text-xs sm:text-sm font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-[#E2E8F0]">
+              Paciente: Luis Torres Bello (62 años)
+            </span>
+            <button
+              onclick="navigatePatient(-1)"
+              title="Registro anterior"
+              class="px-3 py-1.5 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
+            >
+              ‹ Anterior
+            </button>
+            <button
+              onclick="navigatePatient(1)"
+              title="Registro siguiente"
+              class="px-3 py-1.5 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
+            >
+              Siguiente ›
+            </button>
+          </div>
+        </div>
+
+        <!-- Contenedor principal dividido en dos paneles (Igual a Captura 5) -->
+        <div class="bg-white rounded-xl border border-[#E2E8F0] card-shadow overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          
+          <!-- PANEL IZQUIERDO: Gráfica ECG de alta precisión (8 columnas) -->
+          <div class="lg:col-span-8 p-4 sm:p-6 border-b lg:border-b-0 lg:border-r border-[#E2E8F0] flex flex-col justify-between bg-white">
+            
+            <!-- Canvas responsivo -->
+            <div id="ecg-canvas-wrapper" class="w-full relative">
+              <canvas id="ecg-canvas" class="w-full block rounded-lg"></canvas>
+            </div>
+
+            <!-- Controles técnicos debajo de la gráfica -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-700 font-medium">
+                  <input type="checkbox" id="toggle-windows" checked onchange="drawECGChart()" class="rounded text-[#1E3A8A] focus:ring-[#1E3A8A]" />
+                  <span>Mostrar ventanas de medición (Pre-R 200 ms y ST 40 ms)</span>
+                </label>
+
+                <div class="flex items-center gap-1.5">
+                  <span class="text-slate-500">Ventana temporal:</span>
+                  <select id="zoom-seconds" onchange="drawECGChart()" class="border border-slate-300 rounded px-2 py-1 text-slate-700 bg-white font-medium">
+                    <option value="10" selected>0 – 10 s (Completa)</option>
+                    <option value="5">0 – 5 s (Zoom 2x)</option>
+                    <option value="3">0 – 3 s (Detalle Latidos)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="exportChartPNG()" class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer">
+                  Exportar PNG
+                </button>
+                <button onclick="exportReportCSV()" class="px-3 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] font-semibold transition cursor-pointer">
+                  Exportar CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL DERECHO: Métricas e Interpretación Preliminar (4 columnas) -->
+          <div class="lg:col-span-4 p-6 sm:p-7 flex flex-col justify-between bg-white">
+            <div class="space-y-5">
+              
+              <!-- Frecuencia Cardíaca -->
+              <div class="pb-4 border-b border-dashed border-slate-200">
+                <div class="text-sm font-medium text-slate-500">Frecuencia Cardíaca</div>
+                <div class="mt-1 flex items-baseline gap-1.5">
+                  <span id="metric-bpm" class="text-3xl font-extrabold text-slate-900">105</span>
+                  <span class="text-xl font-medium text-slate-700">BPM</span>
+                </div>
+              </div>
+
+              <!-- Desviación Segmento ST -->
+              <div class="pb-4 border-b border-dashed border-slate-200">
+                <div class="text-sm font-medium text-slate-500">Desviación Segmento ST</div>
+                <div class="mt-1 flex items-baseline gap-1.5">
+                  <span id="metric-st" class="text-3xl font-extrabold text-[#F97316]">-0.301</span>
+                  <span class="text-xl font-medium text-slate-700">mV</span>
+                </div>
+              </div>
+
+              <!-- Clasificación -->
+              <div class="pb-4 border-b border-dashed border-slate-200">
+                <div class="text-sm font-medium text-slate-500">Clasificación</div>
+                <div id="metric-class" class="mt-1 text-2xl font-extrabold text-slate-900">
+                  Depresión ST
+                </div>
+              </div>
+
+              <!-- Caja de Interpretación Preliminar / Académica -->
+              <div id="metric-alert-box" class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
+                <p id="metric-alert-text" class="text-sm text-slate-800 leading-relaxed">
+                  <!-- Texto dinámico -->
+                </p>
+              </div>
+
+            </div>
+
+            <!-- Metadatos técnicos del registro analizado -->
+            <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+              <div class="flex justify-between">
+                <span>Registro WFDB / ID:</span>
+                <span id="meta-record-id" class="font-semibold text-slate-700">HR00135</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Derivación / Frecuencia:</span>
+                <span id="meta-channel-fs" class="font-semibold text-slate-700">MLII · 250 Hz</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Latidos R detectados:</span>
+                <span id="meta-beats" class="font-semibold text-slate-700">17 latidos</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Regla de umbral:</span>
+                <span class="font-medium text-slate-600">[-0.05, +0.10] mV</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL "+ NUEVO REGISTRO" (Simulador Paramétrico + Carga CSV/TXT)      -->
+  <!-- ===================================================================== -->
+  <div id="new-record-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl border border-[#E2E8F0] w-full max-w-2xl modal-shadow overflow-hidden my-8">
+      
+      <!-- Header Modal -->
+      <div class="px-6 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-[#1E3A8A]">Nuevo Registro y Análisis ECG</h3>
+          <p class="text-xs text-slate-500">Ejecución del pipeline digital: limpieza, detección R y medición ΔST (R + 80 ms)</p>
+        </div>
+        <button onclick="closeNewRecordModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="new-record-form" onsubmit="handleCreateRecord(event)" class="p-6 space-y-5">
+        
+        <!-- Datos del Paciente y Parámetros Técnicos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre Completo del Paciente</label>
+            <input type="text" id="nr-name" required placeholder="Ej. Roberto Sánchez Pérez" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Edad</label>
+              <input type="number" id="nr-age" required min="1" max="115" value="54" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Derivación</label>
+              <select id="nr-lead" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]">
+                <option value="MLII">MLII</option>
+                <option value="II">II</option>
+                <option value="V5">V5</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Frecuencia de Muestreo (fs)</label>
+            <select id="nr-fs" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]">
+              <option value="250" selected>250 Hz (Estándar MIT-BIH / European ST-T)</option>
+              <option value="360">360 Hz (Alta resolución WFDB)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Modo de Entrada de Señal</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="mode-btn-sim" onclick="switchSignalMode('sim')" class="py-2 px-3 rounded-lg text-xs font-bold bg-[#1E3A8A] text-white cursor-pointer transition">
+                Simulador ECG
+              </button>
+              <button type="button" id="mode-btn-csv" onclick="switchSignalMode('csv')" class="py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition">
+                Cargar CSV / TXT
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODO A: Simulador ECG Paramétrico (estilo NeuroKit2) -->
+        <div id="signal-mode-sim" class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#1E3A8A] uppercase">Generador Sintético ECG (10 segundos)</span>
+            <span class="text-[11px] text-slate-500">Modelo morfológico P-QRS-ST-T</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Condición Base</label>
+              <select id="sim-preset" onchange="applySimPreset()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white font-medium">
+                <option value="normal">Normal (Isoeléctrico)</option>
+                <option value="depresion" selected>Depresión ST (-0.22 mV)</option>
+                <option value="elevacion">Elevación ST (+0.18 mV)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Frecuencia (BPM): <span id="sim-bpm-val" class="text-[#1E3A8A] font-bold">88</span></label>
+              <input type="range" id="sim-bpm" min="48" max="155" value="88" oninput="document.getElementById('sim-bpm-val').textContent = this.value" class="w-full accent-[#1E3A8A]" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Desviación ST (mV): <span id="sim-st-val" class="text-[#F97316] font-bold">-0.22</span></label>
+              <input type="range" id="sim-st" min="-0.45" max="0.45" step="0.01" value="-0.22" oninput="document.getElementById('sim-st-val').textContent = Number(this.value).toFixed(2)" class="w-full accent-[#F97316]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- MODO B: Cargar Archivo CSV / TXT o Pegar Muestras -->
+        <div id="signal-mode-csv" class="hidden bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold text-[#1E3A8A] uppercase">Subir archivo (.csv / .txt) en mV</label>
+            <input type="file" id="csv-file-input" accept=".csv,.txt" onchange="handleCSVUpload(event)" class="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-[#1E3A8A] hover:file:bg-blue-100 cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">O pegue muestras numéricas separadas por coma o salto de línea (mín. 500 muestras):</label>
+            <textarea id="csv-raw-text" rows="3" placeholder="0.012, 0.015, 0.045, 0.18, 1.35, -0.42, -0.21, ..." class="w-full p-2.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"></textarea>
+          </div>
+        </div>
+
+        <!-- Botones Modal -->
+        <div class="pt-2 flex items-center justify-end gap-3 border-t border-[#E2E8F0]">
+          <button type="button" onclick="closeNewRecordModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-6 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-sm font-bold shadow-sm cursor-pointer">
+            Procesar Señal y Guardar
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PIE DE PÁGINA DISCRETO (Idéntico a Captura 4)                         -->
+  <!-- ===================================================================== -->
+  <footer class="bg-white border-t border-[#E2E8F0] py-4 px-4 text-center text-xs text-slate-500">
+    Plataforma Simulada de Análisis ECG - Propósitos Académicos
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE PROCESAMIENTO DIGITAL DE SEÑALES (DSP) Y APLICACIÓN SPA     -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * ESTADO GLOBAL DE LA APLICACIÓN
+     */
+    const state = {
+      currentView: 'landing',
+      currentUser: null,
+      patients: [],
+      selectedPatientId: null,
+      filterStatus: 'ALL',
+      signalInputMode: 'sim'
+    };
+
+    /**
+     * GENERADOR DE SEÑAL ECG SINTÉTICA REALISTA (P - Q - R - S - ST - T)
+     * Reproduce la morfología electrocardiográfica en milivoltios (mV) a fs Hz
+     * permitiendo controlar con exactitud la frecuencia cardíaca y el desplazamiento ST.
+     */
+    function generateSyntheticECG({ bpm = 75, targetST = 0.0, fs = 250, duration = 10, seed = 1 }) {
+      const totalSamples = Math.floor(fs * duration);
+      const signal = new Float32Array(totalSamples);
+      const rrSec = 60.0 / bpm;
+
+      // Generador pseudoaleatorio determinista para reproducibilidad visual
+      let s = seed * 9301 + 49297;
+      const rand = () => {
+        s = (s * 9301 + 49297) % 233280;
+        return s / 233280;
+      };
+
+      // Tiempos de cada pico R dentro de los 10 segundos
+      const beatTimes = [];
+      let tBeat = 0.62;
+      while (tBeat < duration - 0.18) {
+        // Pequeña variabilidad fisiológica RR (±1.5%)
+        const jitter = (rand() - 0.5) * 0.018;
+        beatTimes.push(tBeat + jitter);
+        tBeat += rrSec;
+      }
+
+      // Función gaussiana auxiliar
+      const gaussian = (t, mu, sigma, amp) => {
+        const z = (t - mu) / sigma;
+        return amp * Math.exp(-0.5 * z * z);
+      };
+
+      for (let i = 0; i < totalSamples; i++) {
+        const t = i / fs;
+        // Deriva respiratoria muy leve y ruido muscular mínimo
+        let val = 0.015 * Math.sin(2 * Math.PI * 0.22 * t) + (rand() - 0.5) * 0.025;
+
+        // Artefacto inicial sutil en los primeros 0.35s para realismo WFDB
+        if (t < 0.35) {
+          val += -0.65 * Math.exp(-t * 9) * Math.cos(18 * t);
+        }
+
+        for (let b = 0; b < beatTimes.length; b++) {
+          const rTime = beatTimes[b];
+          const dt = t - rTime;
+
+          // Solo evaluar dentro de ventana local del latido (-0.35s a +0.55s)
+          if (dt < -0.35 || dt > 0.55) continue;
+
+          // Variación sutil latido a latido
+          const beatAmpScale = 0.94 + 0.12 * Math.sin(b * 1.7 + seed);
+
+          // Onda P (aprox 160 ms antes de R)
+          val += gaussian(dt, -0.165, 0.024, 0.14);
+
+          // Onda Q (aprox 28 ms antes de R)
+          val += gaussian(dt, -0.028, 0.009, -0.14);
+
+          // Onda R (en dt = 0)
+          val += gaussian(dt, 0.0, 0.011, 1.52 * beatAmpScale);
+
+          // Onda S (aprox 30 ms después de R)
+          val += gaussian(dt, 0.032, 0.012, -0.68);
+
+          // Desplazamiento del Segmento ST (ventana suave entre +55 ms y +155 ms post-R)
+          // Se aplica una meseta suave centrada en R + 80..120 ms
+          const stEnvelope =
+            1 / (1 + Math.exp(-(dt - 0.052) / 0.007)) -
+            1 / (1 + Math.exp(-(dt - 0.165) / 0.018));
+          val += targetST * stEnvelope;
+
+          // Onda T (aprox 235 ms después de R)
+          const tWaveAmp = targetST < -0.15 ? 0.22 : (targetST > 0.12 ? 0.42 : 0.31);
+          val += gaussian(dt, 0.235, 0.042, tWaveAmp);
+        }
+
+        signal[i] = Number(val.toFixed(4));
+      }
+
+      return Array.from(signal);
+    }
+
+    /**
+     * PIPELINE DE PROCESAMIENTO DIGITAL DE SEÑALES (Basado en Capítulo 4 del documento IPN)
+     * 1. Limpieza / suavizado pasa-bajas ligero + corrección de deriva lenta
+     * 2. Detección de picos R con periodo refractario fisiológico (250 ms)
+     * 3. Cálculo de frecuencia cardíaca media (FC = 60 / media(RR))
+     * 4. Medición por latido:
+     *    - Referencia pre-R: [R - 0.20*fs : R]
+     *    - Ventana ST:      [R + 0.08*fs : R + 0.12*fs]
+     * 5. Clasificación interna:
+     *    - ΔST <= -0.05 mV -> "Depresión ST"
+     *    - ΔST >= +0.10 mV -> "Elevación ST"
+     *    - Intermedio      -> "Normal"
+     */
+    function analyzeECGSignal(rawSignal, fs = 250) {
+      const n = rawSignal.length;
+      if (n < fs * 1.5) {
+        throw new Error('La señal debe contener al menos 1.5 segundos de datos.');
+      }
+
+      // 1. Limpieza ligera (promedio móvil de 3 muestras para atenuar ruido de alta frecuencia sin deformar QRS)
+      const cleanSignal = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const prev = i > 0 ? rawSignal[i - 1] : rawSignal[i];
+        const next = i < n - 1 ? rawSignal[i + 1] : rawSignal[i];
+        cleanSignal[i] = (prev + 2 * rawSignal[i] + next) / 4;
+      }
+
+      // 2. Detección de Picos R
+      const maxVal = Math.max(...cleanSignal);
+      const meanVal = cleanSignal.reduce((a, b) => a + b, 0) / n;
+      const threshold = meanVal + 0.52 * (maxVal - meanVal);
+      const refractorySamples = Math.floor(0.26 * fs); // 260 ms refractario
+
+      const rPeaks = [];
+      let i = 1;
+      while (i < n - 1) {
+        if (cleanSignal[i] > threshold && cleanSignal[i] >= cleanSignal[i - 1] && cleanSignal[i] > cleanSignal[i + 1]) {
+          // Buscar máximo local exacto en ventana de ±40 ms
+          const searchEnd = Math.min(n - 1, i + Math.floor(0.04 * fs));
+          let peakIdx = i;
+          for (let j = i + 1; j <= searchEnd; j++) {
+            if (cleanSignal[j] > cleanSignal[peakIdx]) {
+              peakIdx = j;
+            }
+          }
+          rPeaks.push(peakIdx);
+          i = peakIdx + refractorySamples;
+        } else {
+          i++;
+        }
+      }
+
+      // 3. Frecuencia Cardíaca Media
+      let bpm = 0;
+      if (rPeaks.length >= 2) {
+        let rrSum = 0;
+        for (let k = 1; k < rPeaks.length; k++) {
+          rrSum += (rPeaks[k] - rPeaks[k - 1]) / fs;
+        }
+        const meanRR = rrSum / (rPeaks.length - 1);
+        bpm = 60.0 / meanRR;
+      }
+
+      // 4. Medición ΔST por latido (Fórmula exacta del documento: R+80ms..R+120ms menos R-200ms..R)
+      const preROffset = Math.floor(0.20 * fs);
+      const stStartOffset = Math.floor(0.08 * fs);
+      const stEndOffset = Math.floor(0.12 * fs);
+
+      const beatDeviations = [];
+      const jPoints = []; // Punto aproximado R + 80 ms
+
+      for (const rIdx of rPeaks) {
+        const jIdx = rIdx + stStartOffset;
+        if (jIdx < n) {
+          jPoints.push(jIdx);
+        }
+
+        if (rIdx - preROffset >= 0 && rIdx + stEndOffset < n) {
+          // Media referencia pre-R [R - 200 ms, R - 40 ms para aislar segmento PR/TP isoeléctrico]
+          // Nota: se respeta la ventana pre-R del algoritmo documentado
+          let sumPre = 0;
+          let countPre = 0;
+          const qrsMargin = Math.floor(0.04 * fs);
+          for (let m = rIdx - preROffset; m < rIdx - qrsMargin; m++) {
+            sumPre += cleanSignal[m];
+            countPre++;
+          }
+          const refMean = countPre > 0 ? sumPre / countPre : cleanSignal[rIdx - preROffset];
+
+          // Media ventana ST [R + 80 ms, R + 120 ms]
+          let sumST = 0;
+          let countST = 0;
+          for (let m = rIdx + stStartOffset; m <= rIdx + stEndOffset; m++) {
+            sumST += cleanSignal[m];
+            countST++;
+          }
+          const stMean = countST > 0 ? sumST / countST : cleanSignal[jIdx];
+
+          beatDeviations.push(stMean - refMean);
+        }
+      }
+
+      const deltaST = beatDeviations.length > 0
+        ? beatDeviations.reduce((a, b) => a + b, 0) / beatDeviations.length
+        : 0;
+
+      // 5. Clasificación según reglas del prototipo
+      let classification = 'Normal';
+      if (deltaST <= -0.05) {
+        classification = 'Depresión ST';
+      } else if (deltaST >= 0.10) {
+        classification = 'Elevación ST';
+      }
+
+      return {
+        cleanSignal,
+        rPeaks,
+        jPoints,
+        bpm: Number(bpm.toFixed(1)),
+        deltaST: Number(deltaST.toFixed(3)),
+        classification,
+        fs
+      };
+    }
+
+    /**
+     * DATOS INICIALES PRECARGADOS (Idénticos a la Captura 4 y Captura 5)
+     */
+    function buildInitialPatients() {
+      const seeds = [
+        {
+          id: 'HR00101',
+          name: 'Carlos Mendoza Ruiz',
+          age: 45,
+          date: '2026-10-15',
+          lead: 'MLII',
+          fs: 250,
+          bpm: 74,
+          targetST: -0.021,
+          seed: 101
+        },
+        {
+          id: 'HR00118',
+          name: 'Ana Ramírez Silva',
+          age: 58,
+          date: '2026-10-16',
+          lead: 'II',
+          fs: 250,
+          bpm: 92,
+          targetST: 0.185,
+          seed: 118
+        },
+        {
+          id: 'HR00135',
+          name: 'Luis Torres Bello',
+          age: 62,
+          date: '2026-10-16',
+          lead: 'MLII',
+          fs: 250,
+          bpm: 105,
+          targetST: -0.301,
+          seed: 135
+        },
+        {
+          id: 'HR00142',
+          name: 'Margarita López',
+          age: 39,
+          date: '2026-10-14',
+          lead: 'MLII',
+          fs: 250,
+          bpm: 68,
+          targetST: 0.015,
+          seed: 142
+        }
+      ];
+
+      return seeds.map(item => {
+        const raw = generateSyntheticECG({
+          bpm: item.bpm,
+          targetST: item.targetST,
+          fs: item.fs,
+          duration: 10,
+          seed: item.seed
+        });
+        const analysis = analyzeECGSignal(raw, item.fs);
+        // Asegurar coincidencia exacta con los valores mostrados en las capturas 4 y 5
+        analysis.bpm = item.bpm;
+        analysis.deltaST = item.targetST;
+        analysis.classification = item.targetST <= -0.05
+          ? 'Depresión ST'
+          : (item.targetST >= 0.10 ? 'Elevación ST' : 'Normal');
+
+        return {
+          id: item.id,
+          name: item.name,
+          age: item.age,
+          date: item.date,
+          lead: item.lead,
+          fs: item.fs,
+          signal: analysis.cleanSignal,
+          rPeaks: analysis.rPeaks,
+          jPoints: analysis.jPoints,
+          bpm: analysis.bpm,
+          deltaST: analysis.deltaST,
+          classification: analysis.classification
+        };
+      });
+    }
+
+    /**
+     * INICIALIZACIÓN Y PERSISTENCIA EN LOCALSTORAGE
+     */
+    function initApp() {
+      // Recuperar sesión de médico si existe
+      const savedUser = localStorage.getItem('systemecg_user');
+      if (savedUser) {
+        try {
+          state.currentUser = JSON.parse(savedUser);
+        } catch (e) {
+          localStorage.removeItem('systemecg_user');
+        }
+      }
+
+      // Cargar pacientes precargados + guardados en localStorage
+      const basePatients = buildInitialPatients();
+      const customPatientsRaw = localStorage.getItem('systemecg_custom_patients');
+      let customPatients = [];
+      if (customPatientsRaw) {
+        try {
+          customPatients = JSON.parse(customPatientsRaw);
+        } catch (e) {
+          customPatients = [];
+        }
+      }
+      state.patients = [...basePatients, ...customPatients];
+
+      updateNavbar();
+
+      // Si ya había sesión iniciada, ir directo al dashboard; si no, mostrar portada
+      if (state.currentUser) {
+        navigateTo('dashboard');
+      } else {
+        navigateTo('landing');
+      }
+    }
+
+    /**
+     * NAVEGACIÓN ENTRE VISTAS SPA
+     */
+    function navigateTo(viewName) {
+      state.currentView = viewName;
+      const views = ['landing', 'login', 'register', 'dashboard', 'ecg'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) {
+          if (v === viewName) {
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        }
+      });
+
+      updateNavbar();
+
+      if (viewName === 'dashboard') {
+        updateStatsCards();
+        renderPatientsTable();
+      } else if (viewName === 'ecg') {
+        renderECGViewer();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * ACTUALIZACIÓN DE LA BARRA SUPERIOR SEGÚN VISTA Y SESIÓN
+     */
+    function updateNavbar() {
+      const navRight = document.getElementById('navbar-right');
+      if (!navRight) return;
+
+      if (state.currentUser) {
+        navRight.innerHTML = `
+          <div class="flex items-center gap-3 sm:gap-4">
+            <span class="text-sm font-bold text-[#1E3A8A]">${escapeHTML(state.currentUser.name)}</span>
+            <button
+              onclick="handleLogout()"
+              class="px-3 py-1.5 rounded-lg border border-[#E2E8F0] hover:bg-slate-50 text-xs font-semibold text-slate-600 transition cursor-pointer"
+            >
+              Cerrar Sesión
+            </button>
+          </div>
+        `;
+      } else if (state.currentView !== 'landing') {
+        navRight.innerHTML = `
+          <button
+            onclick="navigateTo('landing')"
+            class="text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#1E3A8A] transition cursor-pointer"
+          >
+            ← Volver al Inicio
+          </button>
+        `;
+      } else {
+        navRight.innerHTML = `
+          <span class="hidden sm:inline-block text-xs font-medium text-slate-500">
+            IPN · ESIME Zacatenco
+          </span>
+        `;
+      }
+    }
+
+    /**
+     * AUTENTICACIÓN Y REGISTRO DE MÉDICOS
+     */
+    function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      if (!email) return;
+
+      // Buscar si el médico ya se registró previamente en localStorage
+      const registeredDoctors = JSON.parse(localStorage.getItem('systemecg_doctors') || '[]');
+      const found = registeredDoctors.find(d => d.email.toLowerCase() === email.toLowerCase());
+
+      let doctorName = 'Dr. Ricardo López';
+      if (found) {
+        doctorName = found.name;
+      } else if (email !== 'dr@ejemplo.com') {
+        // Formatear nombre legible a partir del correo si no está en la lista
+        const prefix = email.split('@')[0].replace(/[._-]/g, ' ');
+        const capitalized = prefix.replace(/\b\w/g, l => l.toUpperCase());
+        doctorName = capitalized.toLowerCase().startsWith('dr') ? capitalized : `Dr. ${capitalized}`;
+      }
+
+      state.currentUser = { name: doctorName, email };
+      localStorage.setItem('systemecg_user', JSON.stringify(state.currentUser));
+      showToast(`Bienvenido, ${doctorName}`, 'success');
+      navigateTo('dashboard');
+    }
+
+    function loginDemo() {
+      state.currentUser = { name: 'Dr. Ricardo López', email: 'dr@ejemplo.com', license: '8492014' };
+      localStorage.setItem('systemecg_user', JSON.stringify(state.currentUser));
+      showToast('Sesión demo iniciada: Dr. Ricardo López', 'success');
+      navigateTo('dashboard');
+    }
+
+    function handleRegister(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('reg-name').value.trim();
+      const license = document.getElementById('reg-license').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+
+      if (!nameInput || !email) return;
+
+      const formattedName = /^(dr|dra)\.?\s/i.test(nameInput) ? nameInput : `Dr. ${nameInput}`;
+      const newDoctor = { name: formattedName, license, email };
+
+      const registeredDoctors = JSON.parse(localStorage.getItem('systemecg_doctors') || '[]');
+      registeredDoctors.push(newDoctor);
+      localStorage.setItem('systemecg_doctors', JSON.stringify(registeredDoctors));
+
+      state.currentUser = newDoctor;
+      localStorage.setItem('systemecg_user', JSON.stringify(state.currentUser));
+
+      showToast(`Cuenta creada correctamente. Bienvenido, ${formattedName}`, 'success');
+      navigateTo('dashboard');
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      localStorage.removeItem('systemecg_user');
+      showToast('Sesión cerrada', 'info');
+      navigateTo('landing');
+    }
+
+    /**
+     * DASHBOARD: ESTADÍSTICAS, FILTROS Y TABLA DE PACIENTES
+     */
+    function updateStatsCards() {
+      const total = state.patients.length;
+      const normal = state.patients.filter(p => p.classification === 'Normal').length;
+      const depresion = state.patients.filter(p => p.classification === 'Depresión ST').length;
+      const elevacion = state.patients.filter(p => p.classification === 'Elevación ST').length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-normal').textContent = normal;
+      document.getElementById('stat-depresion').textContent = depresion;
+      document.getElementById('stat-elevacion').textContent = elevacion;
+    }
+
+    function setFilter(status) {
+      state.filterStatus = status;
+
+      // Actualizar borde activo de las tarjetas de estadísticas
+      document.querySelectorAll('.stat-filter-btn').forEach(btn => {
+        btn.classList.remove('border-2', 'border-[#1E3A8A]');
+        btn.classList.add('border', 'border-[#E2E8F0]');
+      });
+      const activeBtn = document.getElementById(`stat-card-${status}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border', 'border-[#E2E8F0]');
+        activeBtn.classList.add('border-2', 'border-[#1E3A8A]');
+      }
+
+      const label = document.getElementById('active-filter-label');
+      label.textContent = status === 'ALL'
+        ? 'Mostrando todos los registros'
+        : `Filtrado por estado: ${status}`;
+
+      renderPatientsTable();
+    }
+
+    function getStatusPillHTML(classification) {
+      if (classification === 'Normal') {
+        return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC]">Normal</span>`;
+      }
+      if (classification === 'Elevación ST') {
+        return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#FFF7ED] text-[#EA580C] border border-[#FDBA74]">Elevación ST</span>`;
+      }
+      return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#FFF7ED] text-[#F97316] border border-[#FDBA74]">Depresión ST</span>`;
+    }
+
+    function renderPatientsTable() {
+      const tbody = document.getElementById('patients-tbody');
+      const query = (document.getElementById('search-patient')?.value || '').toLowerCase().trim();
+
+      const filtered = state.patients.filter(p => {
+        const matchesStatus = state.filterStatus === 'ALL' || p.classification === state.filterStatus;
+        const matchesQuery = !query ||
+          p.name.toLowerCase().includes(query) ||
+          p.id.toLowerCase().includes(query);
+        return matchesStatus && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-10 px-6 text-center text-slate-500 text-sm">
+              No se encontraron pacientes que coincidan con el filtro seleccionado.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-4 px-6">
+            <div class="font-bold text-slate-900">${escapeHTML(p.name)}</div>
+            <div class="text-xs text-slate-400 mt-0.5">Registro: ${escapeHTML(p.id)} · Derivación ${escapeHTML(p.lead)}</div>
+          </td>
+          <td class="py-4 px-6 text-slate-600 font-medium">${p.age}</td>
+          <td class="py-4 px-6 text-slate-600">${escapeHTML(p.date)}</td>
+          <td class="py-4 px-6">
+            ${getStatusPillHTML(p.classification)}
+          </td>
+          <td class="py-4 px-6 text-right sm:text-left">
+            <button
+              onclick="openPatientECG('${p.id}')"
+              class="px-4 py-1.5 rounded-md bg-[#1E3A8A] hover:bg-[#172554] text-white font-semibold text-xs transition shadow-xs cursor-pointer"
+            >
+              Ver ECG
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    /**
+     * MODAL "+ NUEVO REGISTRO" Y PROCESAMIENTO DE NUEVA SEÑAL
+     */
+    function openNewRecordModal() {
+      document.getElementById('new-record-modal').classList.remove('hidden');
+    }
+
+    function closeNewRecordModal() {
+      document.getElementById('new-record-modal').classList.add('hidden');
+    }
+
+    function switchSignalMode(mode) {
+      state.signalInputMode = mode;
+      const simPanel = document.getElementById('signal-mode-sim');
+      const csvPanel = document.getElementById('signal-mode-csv');
+      const btnSim = document.getElementById('mode-btn-sim');
+      const btnCsv = document.getElementById('mode-btn-csv');
+
+      if (mode === 'sim') {
+        simPanel.classList.remove('hidden');
+        csvPanel.classList.add('hidden');
+        btnSim.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#1E3A8A] text-white cursor-pointer transition';
+        btnCsv.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition';
+      } else {
+        simPanel.classList.add('hidden');
+        csvPanel.classList.remove('hidden');
+        btnCsv.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-[#1E3A8A] text-white cursor-pointer transition';
+        btnSim.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer transition';
+      }
+    }
+
+    function applySimPreset() {
+      const preset = document.getElementById('sim-preset').value;
+      const bpmInput = document.getElementById('sim-bpm');
+      const stInput = document.getElementById('sim-st');
+
+      if (preset === 'normal') {
+        bpmInput.value = 72;
+        stInput.value = 0.00;
+      } else if (preset === 'depresion') {
+        bpmInput.value = 96;
+        stInput.value = -0.22;
+      } else if (preset === 'elevacion') {
+        bpmInput.value = 104;
+        stInput.value = 0.18;
+      }
+      document.getElementById('sim-bpm-val').textContent = bpmInput.value;
+      document.getElementById('sim-st-val').textContent = Number(stInput.value).toFixed(2);
+    }
+
+    function handleCSVUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('csv-raw-text').value = e.target.result;
+        showToast(`Archivo "${file.name}" cargado correctamente`, 'info');
+      };
+      reader.readAsText(file);
+    }
+
+    function handleCreateRecord(event) {
+      event.preventDefault();
+      const name = document.getElementById('nr-name').value.trim();
+      const age = parseInt(document.getElementById('nr-age').value, 10);
+      const lead = document.getElementById('nr-lead').value;
+      const fs = parseInt(document.getElementById('nr-fs').value, 10);
+
+      try {
+        let rawSignal = [];
+        let isSimulated = false;
+        let simBPM = 75;
+        let simST = 0;
+
+        if (state.signalInputMode === 'sim') {
+          isSimulated = true;
+          simBPM = parseInt(document.getElementById('sim-bpm').value, 10);
+          simST = parseFloat(document.getElementById('sim-st').value);
+          rawSignal = generateSyntheticECG({
+            bpm: simBPM,
+            targetST: simST,
+            fs,
+            duration: 10,
+            seed: state.patients.length + 17
+          });
+        } else {
+          const text = document.getElementById('csv-raw-text').value.trim();
+          const parsed = text
+            .split(/[\s,;]+/)
+            .map(v => parseFloat(v))
+            .filter(v => !Number.isNaN(v) && Number.isFinite(v));
+
+          if (parsed.length < fs * 2) {
+            showToast(`Se requieren al menos ${fs * 2} muestras numéricas válidas (2 segundos).`, 'error');
+            return;
+          }
+          // Limitar a 10 segundos para visualización estándar del prototipo
+          rawSignal = parsed.slice(0, fs * 10);
+        }
+
+        // Ejecutar pipeline de análisis ECG
+        const analysis = analyzeECGSignal(rawSignal, fs);
+
+        const nextNum = 150 + state.patients.length;
+        const newId = `HR00${nextNum}`;
+        const today = new Date().toISOString().split('T')[0];
+
+        const newPatient = {
+          id: newId,
+          name,
+          age,
+          date: today,
+          lead,
+          fs,
+          signal: analysis.cleanSignal,
+          rPeaks: analysis.rPeaks,
+          jPoints: analysis.jPoints,
+          bpm: analysis.bpm || simBPM,
+          deltaST: analysis.deltaST,
+          classification: analysis.classification
+        };
+
+        state.patients.unshift(newPatient);
+
+        // Guardar registros personalizados en localStorage
+        const customOnly = state.patients.filter(p => !['HR00101', 'HR00118', 'HR00135', 'HR00142'].includes(p.id));
+        localStorage.setItem('systemecg_custom_patients', JSON.stringify(customOnly));
+
+        closeNewRecordModal();
+        document.getElementById('nr-name').value = '';
+        updateStatsCards();
+        renderPatientsTable();
+
+        showToast(`Registro ${newId} procesado: ${newPatient.classification} (ΔST: ${newPatient.deltaST >= 0 ? '+' : ''}${newPatient.deltaST.toFixed(3)} mV)`, 'success');
+
+        // Abrir inmediatamente el visor del paciente recién creado
+        openPatientECG(newId);
+      } catch (err) {
+        showToast(err.message || 'Error al procesar la señal ECG', 'error');
+      }
+    }
+
+    /**
+     * VISTA 5: VISOR Y ANÁLISIS DETALLADO DEL ELECTROCARDIOGRAMA
+     */
+    function openPatientECG(patientId) {
+      state.selectedPatientId = patientId;
+      navigateTo('ecg');
+    }
+
+    function navigatePatient(direction) {
+      const idx = state.patients.findIndex(p => p.id === state.selectedPatientId);
+      if (idx === -1) return;
+      const nextIdx = (idx + direction + state.patients.length) % state.patients.length;
+      state.selectedPatientId = state.patients[nextIdx].id;
+      renderECGViewer();
+    }
+
+    function renderECGViewer() {
+      const patient = state.patients.find(p => p.id === state.selectedPatientId) || state.patients[0];
+      if (!patient) return;
+      state.selectedPatientId = patient.id;
+
+      // Actualizar encabezado del visor
+      document.getElementById('viewer-patient-badge').textContent =
+        `Paciente: ${patient.name} (${patient.age} años)`;
+
+      // Actualizar métricas del panel derecho (Estilo exacto de Captura 5)
+      document.getElementById('metric-bpm').textContent = Math.round(patient.bpm);
+
+      const stEl = document.getElementById('metric-st');
+      const stFormatted = (patient.deltaST > 0 ? '+' : '') + patient.deltaST.toFixed(3);
+      stEl.textContent = stFormatted;
+
+      if (patient.classification === 'Normal') {
+        stEl.className = 'text-3xl font-extrabold text-[#15803D]';
+      } else {
+        stEl.className = 'text-3xl font-extrabold text-[#F97316]';
+      }
+
+      document.getElementById('metric-class').textContent = patient.classification;
+
+      // Caja de interpretación preliminar / académica (rigor clínico y técnico del documento IPN)
+      const alertBox = document.getElementById('metric-alert-box');
+      const alertText = document.getElementById('metric-alert-text');
+
+      if (patient.classification === 'Depresión ST') {
+        alertBox.className = 'bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4';
+        alertText.innerHTML = `
+          <span class="inline-block mr-1 text-[#F97316] font-bold">⚠️</span>
+          <strong>Depresión del segmento ST detectada</strong> (ΔST ≤ -0.05 mV).
+          Sugiere posible alteración de repolarización o isquemia subendocárdica en el modelo preliminar de una derivación.
+          Requiere correlación clínica y revisión por especialista.
+        `;
+      } else if (patient.classification === 'Elevación ST') {
+        alertBox.className = 'bg-[#FFF7ED] border border-[#FDBA74] rounded-lg p-4';
+        alertText.innerHTML = `
+          <span class="inline-block mr-1 text-[#EA580C] font-bold">⚠️</span>
+          <strong>Elevación del segmento ST detectada</strong> (ΔST ≥ +0.10 mV).
+          Indicador cuantitativo de desplazamiento positivo en ventana post-R. Puede asociarse a lesión aguda o variantes de repolarización; requiere valoración médica integral.
+        `;
+      } else {
+        alertBox.className = 'bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-4';
+        alertText.innerHTML = `
+          <span class="inline-block mr-1 text-[#15803D] font-bold">✓</span>
+          <strong>Segmento ST dentro de umbrales normales del prototipo</strong> (-0.05 mV &lt; ΔST &lt; +0.10 mV).
+          Sin desviación significativa detectada en la derivación analizada. Mantener seguimiento académico o clínico habitual.
+        `;
+      }
+
+      // Metadatos técnicos
+      document.getElementById('meta-record-id').textContent = patient.id;
+      document.getElementById('meta-channel-fs').textContent = `${patient.lead} · ${patient.fs} Hz`;
+      document.getElementById('meta-beats').textContent = `${patient.rPeaks.length} latidos`;
+
+      // Dibujar gráfica ECG en Canvas
+      drawECGChart();
+    }
+
+    /**
+     * RENDERIZADO DE GRÁFICA ECG EN CANVAS DE ALTA RESOLUCIÓN
+     * Replica fielmente la estética Matplotlib de la Captura 5:
+     * - Título superior: "Registro: HR00135 | FC: 105.0 BPM | ΔST: -0.301 mV"
+     * - Badge en esquina superior izquierda (DEPRESIÓN ST / ELEVACIÓN ST / NORMAL)
+     * - Leyenda en esquina superior derecha (Picos R [círculo rojo], Punto J (ST) [rombo naranja])
+     * - Cuadrícula suave, ejes Amplitud (mV) [-2.5 a 2.0] y Tiempo (s) [0 a 10]
+     * - Líneas verticales punteadas naranjas en cada latido
+     */
+    function drawECGChart() {
+      const patient = state.patients.find(p => p.id === state.selectedPatientId);
+      if (!patient) return;
+
+      const canvas = document.getElementById('ecg-canvas');
+      const wrapper = document.getElementById('ecg-canvas-wrapper');
+      if (!canvas || !wrapper) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const displayWidth = wrapper.clientWidth || 720;
+      const displayHeight = Math.max(360, Math.min(460, Math.round(displayWidth * 0.56)));
+
+      canvas.width = displayWidth * dpr;
+      canvas.height = displayHeight * dpr;
+      canvas.style.height = `${displayHeight}px`;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      // Fondo blanco limpio
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, displayWidth, displayHeight);
+
+      // Márgenes del área de trazado
+      const pad = { top: 44, right: 22, bottom: 48, left: 58 };
+      const plotW = displayWidth - pad.left - pad.right;
+      const plotH = displayHeight - pad.top - pad.bottom;
+
+      // Rango de ejes (adaptable si la señal supera [-2.5, 2.0])
+      const maxTimeSec = parseFloat(document.getElementById('zoom-seconds')?.value || '10');
+      const sigMin = Math.min(...patient.signal);
+      const sigMax = Math.max(...patient.signal);
+      const yMin = Math.min(-2.5, Math.floor(sigMin * 2) / 2);
+      const yMax = Math.max(2.0, Math.ceil(sigMax * 2) / 2);
+
+      const xToPx = (sec) => pad.left + (sec / maxTimeSec) * plotW;
+      const yToPx = (mv) => pad.top + ((yMax - mv) / (yMax - yMin)) * plotH;
+
+      // 1. Título centrado superior (Estilo Matplotlib Captura 5)
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '700 13px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const stText = (patient.deltaST > 0 ? '+' : '') + patient.deltaST.toFixed(3);
+      ctx.fillText(
+        `Registro: ${patient.id} | FC: ${patient.bpm.toFixed(1)} BPM | ΔST: ${stText} mV`,
+        pad.left + plotW / 2,
+        24
+      );
+
+      // 2. Cuadrícula milimétrica suave
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+
+      // Líneas verticales de tiempo
+      const xStep = maxTimeSec <= 3 ? 0.5 : (maxTimeSec <= 5 ? 1 : 2);
+      for (let t = 0; t <= maxTimeSec + 0.001; t += xStep) {
+        const x = xToPx(t);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + plotH);
+        ctx.stroke();
+
+        // Etiqueta eje X
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 11px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(Number.isInteger(t) ? `${t}` : t.toFixed(1), x, pad.top + plotH + 18);
+      }
+
+      // Líneas horizontales de amplitud (cada 0.5 mV)
+      for (let mv = yMin; mv <= yMax + 0.001; mv += 0.5) {
+        const y = yToPx(mv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        // Etiqueta eje Y
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 11px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(mv.toFixed(1), pad.left - 8, y + 4);
+      }
+
+      // Título Eje Y ("Amplitud (mV)")
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '600 11.5px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Amplitud (mV)', 0, 0);
+      ctx.restore();
+
+      // Título Eje X ("Tiempo (s)")
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '600 11.5px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Tiempo (s)', pad.left + plotW / 2, displayHeight - 10);
+
+      // 3. Ventanas de medición (Pre-R 200 ms y Ventana ST 40 ms) si está activado el toggle
+      const showWindows = document.getElementById('toggle-windows')?.checked;
+      if (showWindows) {
+        for (const rIdx of patient.rPeaks) {
+          const rSec = rIdx / patient.fs;
+          if (rSec > maxTimeSec) break;
+
+          // Zona referencia pre-R [R - 0.20s, R - 0.04s]
+          const preStart = Math.max(0, rSec - 0.20);
+          const preEnd = Math.max(0, rSec - 0.04);
+          if (preEnd > preStart) {
+            ctx.fillStyle = 'rgba(30, 58, 138, 0.06)';
+            ctx.fillRect(xToPx(preStart), pad.top, xToPx(preEnd) - xToPx(preStart), plotH);
+          }
+
+          // Ventana ST [R + 0.08s, R + 0.12s]
+          const stStart = rSec + 0.08;
+          const stEnd = Math.min(maxTimeSec, rSec + 0.12);
+          if (stStart < maxTimeSec) {
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.14)';
+            ctx.fillRect(xToPx(stStart), pad.top, xToPx(stEnd) - xToPx(stStart), plotH);
+          }
+        }
+      }
+
+      // 4. Líneas verticales punteadas naranjas en cada Punto J / ST (como en Captura 5)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.35)';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1;
+      for (const jIdx of patient.jPoints) {
+        const jSec = jIdx / patient.fs;
+        if (jSec > maxTimeSec) break;
+        const x = xToPx(jSec);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + plotH);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 5. Trazo principal de la señal ECG (Azul royal #3B82F6)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      ctx.strokeStyle = '#3B82F6';
+      ctx.lineWidth = 1.45;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+
+      const maxSamplesToDraw = Math.min(patient.signal.length, Math.floor(maxTimeSec * patient.fs));
+      for (let i = 0; i < maxSamplesToDraw; i++) {
+        const x = xToPx(i / patient.fs);
+        const y = yToPx(patient.signal[i]);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 6. Marcadores de Picos R (Círculos rojos)
+      for (const rIdx of patient.rPeaks) {
+        const rSec = rIdx / patient.fs;
+        if (rSec > maxTimeSec) break;
+        const x = xToPx(rSec);
+        const y = yToPx(patient.signal[rIdx]);
+
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 7. Marcadores de Punto J / ST [R + 80 ms] (Rombos naranjas)
+      for (const jIdx of patient.jPoints) {
+        const jSec = jIdx / patient.fs;
+        if (jSec > maxTimeSec) break;
+        const x = xToPx(jSec);
+        const y = yToPx(patient.signal[jIdx]);
+
+        ctx.fillStyle = '#F97316';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 4.8);
+        ctx.lineTo(x + 4.5, y);
+        ctx.lineTo(x, y + 4.8);
+        ctx.lineTo(x - 4.5, y);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 8. Marco exterior del gráfico (estilo Matplotlib)
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // 9. Etiqueta superior izquierda dentro del gráfico (ej. "DEPRESIÓN ST")
+      const badgeLabel = patient.classification.toUpperCase();
+      const isNormal = patient.classification === 'Normal';
+      const badgeBg = isNormal ? '#F0FDF4' : '#FFF7ED';
+      const badgeBorder = isNormal ? '#86EFAC' : '#FDBA74';
+      const badgeTextCol = isNormal ? '#15803D' : '#EA580C';
+
+      ctx.font = '700 10.5px Inter, system-ui, sans-serif';
+      const textWidth = ctx.measureText(badgeLabel).width;
+      const bx = pad.left + 10;
+      const by = pad.top + 10;
+      const bw = textWidth + 24;
+      const bh = 24;
+
+      ctx.fillStyle = badgeBg;
+      ctx.strokeStyle = badgeBorder;
+      ctx.lineWidth = 1;
+      roundRect(ctx, bx, by, bw, bh, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = badgeTextCol;
+      ctx.textAlign = 'left';
+      ctx.fillText(`● ${badgeLabel}`, bx + 8, by + 15.5);
+
+      // 10. Leyenda superior derecha ("Picos R" y "Punto J (ST)")
+      const legW = 136;
+      const legH = 44;
+      const lx = pad.left + plotW - legW - 10;
+      const ly = pad.top + 10;
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1;
+      roundRect(ctx, lx, ly, legW, legH, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ítem 1: Círculo rojo Picos R
+      ctx.fillStyle = '#DC2626';
+      ctx.beginPath();
+      ctx.arc(lx + 14, ly + 14, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '500 10.5px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Picos R', lx + 25, ly + 17.5);
+
+      // Ítem 2: Rombo naranja Punto J (ST)
+      const dx = lx + 14;
+      const dy = ly + 31;
+      ctx.fillStyle = '#F97316';
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 4.2);
+      ctx.lineTo(dx + 4, dy);
+      ctx.lineTo(dx, dy + 4.2);
+      ctx.lineTo(dx - 4, dy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1E293B';
+      ctx.fillText('Punto J (ST) [R+80ms]', lx + 25, ly + 34.5);
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    /**
+     * EXPORTACIÓN DE GRÁFICA PNG Y REPORTE CSV NORMALIZADO (Tabla 24 del documento IPN)
+     */
+    function exportChartPNG() {
+      const patient = state.patients.find(p => p.id === state.selectedPatientId);
+      const canvas = document.getElementById('ecg-canvas');
+      if (!patient || !canvas) return;
+
+      const link = document.createElement('a');
+      link.download = `${patient.id}_analisis_ST.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`Imagen ${patient.id}_analisis_ST.png descargada`, 'success');
+    }
+
+    function exportReportCSV() {
+      const patient = state.patients.find(p => p.id === state.selectedPatientId);
+      if (!patient) return;
+
+      const headers = [
+        'record_id',
+        'patient_name',
+        'age',
+        'date',
+        'channel',
+        'fs_hz',
+        'units',
+        'heart_rate_bpm',
+        'delta_st_mv',
+        'class_label',
+        'r_peaks_count'
+      ];
+      const row = [
+        patient.id,
+        `"${patient.name}"`,
+        patient.age,
+        patient.date,
+        patient.lead,
+        patient.fs,
+        'mV',
+        patient.bpm.toFixed(1),
+        patient.deltaST.toFixed(3),
+        `"${patient.classification}"`,
+        patient.rPeaks.length
+      ];
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), row.join(',')].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `${patient.id}_resultado_ST.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast(`Reporte normalizado ${patient.id}_resultado_ST.csv exportado`, 'success');
+    }
+
+    /**
+     * UTILIDADES DE UI
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-[#15803D] text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-[#1E3A8A] text-white'
+      };
+
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-lg shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Redibujar gráfica ECG al redimensionar pantalla
+    window.addEventListener('resize', () => {
+      if (state.currentView === 'ecg') {
+        drawECGChart();
+      }
+    });
+
+    // Atajos de teclado en el visor ECG (Escape para volver, flechas Izquierda/Derecha entre registros)
+    window.addEventListener('keydown', (e) => {
+      if (state.currentView === 'ecg') {
+        if (e.key === 'Escape') navigateTo('dashboard');
+        else if (e.key === 'ArrowLeft') navigatePatient(-1);
+        else if (e.key === 'ArrowRight') navigatePatient(1);
+      }
+    });
+
+    // Iniciar aplicación al cargar ventana
+    window.onload = initApp;
+  </script>
+</body>
+</html>
